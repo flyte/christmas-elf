@@ -17,25 +17,38 @@ if __name__ == "__main__":
         inpt = input("Enter the name of a recipient or press Enter when done: ")
         if not inpt:
             break
+        if inpt in presents:
+            print("%s is already in the list." % inpt)
+            continue
         presents[inpt] = {"counter": 0}
 
     # For each recipient, ask how many presents they have
     for recipient in presents:
-        presents[recipient]["amount"] = get_a_number(
-            "How many presents does %s have? " % recipient
-        )
+        while True:
+            amount = get_a_number("How many presents does %s have? " % recipient)
+            if amount < 0:
+                print("Please enter a number that is 0 or more.")
+                continue
+            presents[recipient]["amount"] = amount
+            break
 
-    ts = {}
+    # Build a queue, interleaving recipients so presents are spread evenly
     total_presents = sum(recipient["amount"] for recipient in presents.values())
-    for i, person in enumerate(presents):
-        step = float(total_presents) / presents[person]["amount"]
-        for j in range(1, presents[person]["amount"] + 1):
-            ts[float("%s%s" % (step * j, i + 1))] = person
-    for score, name in sorted(ts.items(), key=lambda x: x[0]):
-        print(name)
-    given = 0
-    for score, name in sorted(ts.items(), key=lambda x: x[0]):
-        given += 1
-        input("Give %s a present! (%d remaining)" % (name, total_presents - given))
-
-    print("All presents presented!")
+    ts = []
+    for i, (person, recipient) in enumerate(presents.items()):
+        if recipient["amount"] <= 0:
+            continue
+        step = float(total_presents) / recipient["amount"]
+        for j in range(1, recipient["amount"] + 1):
+            ts.append((step * j, i, person))
+    ts.sort()
+    if not ts:
+        print("No presents to give!")
+    else:
+        for score, _, name in ts:
+            print(name)
+        given = 0
+        for score, _, name in ts:
+            given += 1
+            input("Give %s a present! (%d remaining)" % (name, total_presents - given))
+        print("All presents presented!")
